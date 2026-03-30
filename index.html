@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hospital Tycoon PWA V3</title>
+
+  <meta name="theme-color" content="#1976d2" />
+  <meta name="description" content="Juego de gestión hospitalaria tipo tycoon, online y offline." />
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header class="hud">
+    <div class="hud-card">
+      <span>💰 Dinero</span>
+      <strong id="money">$0</strong>
+    </div>
+    <div class="hud-card">
+      <span>⭐ Reputación</span>
+      <strong id="reputation">100</strong>
+    </div>
+    <div class="hud-card">
+      <span>📅 Día</span>
+      <strong id="day">1</strong>
+    </div>
+    <div class="hud-card">
+      <span>🏆 Nivel</span>
+      <strong id="level">1</strong>
+    </div>
+
+    <button id="installBtn" class="btn btn-secondary" hidden>⬇️ Instalar</button>
+    <button id="saveBtn" class="btn btn-secondary">💾 Guardar</button>
+    <button id="exportBtn" class="btn btn-secondary">📤 Exportar</button>
+    <button id="importBtn" class="btn btn-secondary">📥 Importar</button>
+    <button id="resetBtn" class="btn btn-danger">♻️ Reiniciar</button>
+    <input id="importFile" type="file" accept=".json,application/json" hidden />
+  </header>
+
+  <main class="layout">
+    <section class="game-panel">
+      <div class="panel-header">
+        <h2>🏥 Hospital Tycoon</h2>
+        <div class="legend">
+          <span><i class="dot green"></i> Triage verde</span>
+          <span><i class="dot yellow"></i> Triage amarillo</span>
+          <span><i class="dot red"></i> Triage rojo</span>
+        </div>
+      </div>
+
+      <div class="world-scroll">
+        <div id="world" class="world">
+          <div class="zone zone-waiting"></div>
+          <div class="zone zone-ward"></div>
+          <div class="zone zone-service"></div>
+
+          <div class="zone-label waiting-label">🪑 Recepción / Espera</div>
+          <div class="zone-label ward-label">🛏️ Urgencias / Camillas</div>
+          <div class="zone-label service-label">🧪 Laboratorio y Farmacia</div>
+
+          <div id="bedsLayer" class="beds-layer"></div>
+          <div id="roomsLayer" class="rooms-layer"></div>
+          <div id="patientsLayer" class="patients-layer"></div>
+          <div id="staffLayer" class="staff-layer"></div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="sidebar">
+      <section class="panel">
+        <h3>📋 Cómo jugar</h3>
+        <ol>
+          <li>Arrastra un paciente a una camilla libre o selecciónalo y luego pulsa la camilla.</li>
+          <li>Haz clic en un médico libre para iniciar la consulta.</li>
+          <li>Si luego necesita servicio adicional, haz clic en una enfermera libre.</li>
+          <li>La enfermera lo enviará a <strong>farmacia</strong> o <strong>laboratorio</strong>.</li>
+          <li>Cura pacientes, mejora la clínica y evita perder reputación.</li>
+        </ol>
+      </section>
+
+      <section class="panel">
+        <h3>🎯 Selección actual</h3>
+        <div id="selectionBox" class="selection-box">Nada seleccionado.</div>
+      </section>
+
+      <section class="panel">
+        <h3>📊 Estado</h3>
+        <div id="statusBox" class="status-box">
+          <div>⏯️ Estado: <strong id="pausedLabel">Jugando</strong></div>
+          <div>✅ Curados: <strong id="healedCount">0</strong></div>
+          <div>❌ Perdidos: <strong id="lostCount">0</strong></div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h3>🧾 Eventos</h3>
+        <ul id="logList" class="log-list"></ul>
+      </section>
+    </aside>
+  </main>
+
+  <footer class="bottom-bar">
+    <button id="shopOpenBtn" class="btn btn-primary">🛒 Tienda</button>
+    <button id="pauseBtn" class="btn btn-secondary">⏸️ Pausar</button>
+  </footer>
+
+  <div id="shopModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>🛒 Tienda / Mejoras</h2>
+        <button id="shopCloseBtn" class="btn btn-secondary">Cerrar</button>
+      </div>
+
+      <div class="shop-grid">
+        <button class="shop-item" data-upgrade="bed">
+          <strong>🛏️ Comprar cama</strong>
+          <span id="cost-bed">$0</span>
+          <small>Incrementa la capacidad de urgencias.</small>
+        </button>
+
+        <button class="shop-item" data-upgrade="doctor">
+          <strong>👨‍⚕️ Contratar médico</strong>
+          <span id="cost-doctor">$0</span>
+          <small>Más consultas en paralelo.</small>
+        </button>
+
+        <button class="shop-item" data-upgrade="nurse">
+          <strong>👩‍⚕️ Contratar enfermera</strong>
+          <span id="cost-nurse">$0</span>
+          <small>Más servicios complementarios.</small>
+        </button>
+
+        <button class="shop-item" data-upgrade="lab">
+          <strong>🧪 Ampliar laboratorio</strong>
+          <span id="cost-lab">$0</span>
+          <small>Más capacidad diagnóstica.</small>
+        </button>
+
+        <button class="shop-item" data-upgrade="pharmacy">
+          <strong>💊 Ampliar farmacia</strong>
+          <span id="cost-pharmacy">$0</span>
+          <small>Más capacidad de dispensación.</small>
+        </button>
+
+        <button class="shop-item" data-upgrade="speed">
+          <strong>⚡ Mejorar velocidad</strong>
+          <span id="cost-speed">$0</span>
+          <small>Acelera desplazamiento y atención.</small>
+        </button>
+
+        <button class="shop-item" data-upgrade="reward">
+          <strong>💎 Mejorar ingresos</strong>
+          <span id="cost-reward">$0</span>
+          <small>Aumenta el dinero por paciente curado.</small>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="gameOverModal" class="modal hidden">
+    <div class="modal-card gameover-card">
+      <div class="modal-header">
+        <h2>💥 Game Over</h2>
+      </div>
+      <div class="gameover-body">
+        <p>La reputación del hospital llegó a 0.</p>
+        <p>Debes reiniciar o importar una partida guardada.</p>
+        <div class="gameover-actions">
+          <button id="restartFromGameOverBtn" class="btn btn-danger">♻️ Reiniciar partida</button>
+          <button id="closeGameOverBtn" class="btn btn-secondary">Cerrar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
